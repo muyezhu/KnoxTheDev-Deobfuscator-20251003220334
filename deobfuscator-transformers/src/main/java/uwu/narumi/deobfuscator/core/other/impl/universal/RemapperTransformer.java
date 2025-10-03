@@ -31,15 +31,25 @@ public class RemapperTransformer extends Transformer {
   private final Predicate<String> classPredicate;
   private final Predicate<String> methodPredicate;
   private final Predicate<String> fieldPredicate;
+  private final boolean flattenPackages;
 
   public RemapperTransformer() {
-    this(s -> true, s -> true, s -> true);
+    this(s -> true, s -> true, s -> true, true);
+  }
+
+  public RemapperTransformer(boolean flattenPackages) {
+    this(s -> true, s -> true, s -> true, flattenPackages);
   }
 
   public RemapperTransformer(Predicate<String> classPredicate, Predicate<String> methodPredicate, Predicate<String> fieldPredicate) {
+    this(classPredicate, methodPredicate, fieldPredicate, true);
+  }
+
+  public RemapperTransformer(Predicate<String> classPredicate, Predicate<String> methodPredicate, Predicate<String> fieldPredicate, boolean flattenPackages) {
     this.classPredicate = classPredicate;
     this.methodPredicate = methodPredicate;
     this.fieldPredicate = fieldPredicate;
+    this.flattenPackages = flattenPackages;
   }
 
   @Override
@@ -60,7 +70,19 @@ public class RemapperTransformer extends Transformer {
     sortedClasses.forEach(classWrapper -> {
       // Class
       if (this.classPredicate.test(classWrapper.name()) && !remapper.classMappings.containsKey(classWrapper.name())) {
-        remapper.classMappings.put(classWrapper.name(), "class_" + classCounter.getAndIncrement());
+        String oldName = classWrapper.name();
+        String newName;
+        if (this.flattenPackages) {
+          newName = "class_" + classCounter.getAndIncrement();
+        } else {
+          String pkg = "";
+          int lastSlash = oldName.lastIndexOf('/');
+          if (lastSlash != -1) {
+            pkg = oldName.substring(0, lastSlash + 1);
+          }
+          newName = pkg + "class_" + classCounter.getAndIncrement();
+        }
+        remapper.classMappings.put(oldName, newName);
       }
 
       InheritanceVertex vertex = inheritanceGraph.getVertex(classWrapper.name());

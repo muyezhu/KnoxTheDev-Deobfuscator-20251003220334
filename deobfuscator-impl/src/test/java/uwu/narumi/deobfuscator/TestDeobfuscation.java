@@ -50,7 +50,7 @@ public class TestDeobfuscation extends TestDeobfuscationBase {
         .input(OutputType.SINGLE_CLASS, InputType.JAVA_CODE, "TestInlineStaticFieldsWithModification.class")
         .register();
     test("Remapper")
-        .transformers(RemapperTransformer::new)
+        .transformers(() -> new RemapperTransformer(false))
         .input(OutputType.MULTIPLE_CLASSES, InputType.JAVA_CODE, "remap")
         .register();
 

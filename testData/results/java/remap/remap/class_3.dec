@@ -1,0 +1,8 @@
+package remap;
+
+public class class_3 implements Runnable {
+    @Override
+    public void run() {
+        System.out.println("Hello, World!");
+    }
+}

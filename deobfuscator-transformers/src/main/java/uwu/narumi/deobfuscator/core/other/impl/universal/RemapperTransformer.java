@@ -24,6 +24,10 @@ import java.util.function.Predicate;
 /**
  * Remaps class, method, and field names. Useful to remap scrambled names to something more readable.
  * <p>
+ * By default, classes are renamed to class_0, class_1, etc. and flattened to the root package.
+ * When preservePackageStructure is enabled, the original package structure is preserved and only
+ * the class names are renamed (e.g., com/example/MyClass becomes com/example/class_0).
+ * <p>
  * WARNING: If class overrides a method from a library's class and the library is not loaded {@link DeobfuscatorOptions#libraries()}
  * then the method will be remapped and will no longer override the library method. You must load the library to prevent this.
  */
@@ -31,15 +35,25 @@ public class RemapperTransformer extends Transformer {
   private final Predicate<String> classPredicate;
   private final Predicate<String> methodPredicate;
   private final Predicate<String> fieldPredicate;
+  private final boolean preservePackageStructure;
 
   public RemapperTransformer() {
     this(s -> true, s -> true, s -> true);
   }
 
   public RemapperTransformer(Predicate<String> classPredicate, Predicate<String> methodPredicate, Predicate<String> fieldPredicate) {
+    this(classPredicate, methodPredicate, fieldPredicate, false);
+  }
+
+  public RemapperTransformer(boolean preservePackageStructure) {
+    this(s -> true, s -> true, s -> true, preservePackageStructure);
+  }
+
+  public RemapperTransformer(Predicate<String> classPredicate, Predicate<String> methodPredicate, Predicate<String> fieldPredicate, boolean preservePackageStructure) {
     this.classPredicate = classPredicate;
     this.methodPredicate = methodPredicate;
     this.fieldPredicate = fieldPredicate;
+    this.preservePackageStructure = preservePackageStructure;
   }
 
   @Override
@@ -60,7 +74,24 @@ public class RemapperTransformer extends Transformer {
     sortedClasses.forEach(classWrapper -> {
       // Class
       if (this.classPredicate.test(classWrapper.name()) && !remapper.classMappings.containsKey(classWrapper.name())) {
-        remapper.classMappings.put(classWrapper.name(), "class_" + classCounter.getAndIncrement());
+        String newClassName;
+        if (preservePackageStructure) {
+          // Preserve package structure - only rename the class name, not the package
+          String originalName = classWrapper.name();
+          int lastSlashIndex = originalName.lastIndexOf('/');
+          if (lastSlashIndex != -1) {
+            // Class is in a package
+            String packagePath = originalName.substring(0, lastSlashIndex + 1);
+            newClassName = packagePath + "class_" + classCounter.getAndIncrement();
+          } else {
+            // Class is in root package
+            newClassName = "class_" + classCounter.getAndIncrement();
+          }
+        } else {
+          // Original behavior - flatten to root package
+          newClassName = "class_" + classCounter.getAndIncrement();
+        }
+        remapper.classMappings.put(classWrapper.name(), newClassName);
       }
 
       InheritanceVertex vertex = inheritanceGraph.getVertex(classWrapper.name());

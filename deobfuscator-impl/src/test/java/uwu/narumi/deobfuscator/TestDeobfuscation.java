@@ -53,6 +53,10 @@ public class TestDeobfuscation extends TestDeobfuscationBase {
         .transformers(RemapperTransformer::new)
         .input(OutputType.MULTIPLE_CLASSES, InputType.JAVA_CODE, "remap")
         .register();
+    test("Remapper with package preservation")
+        .transformers(() -> new RemapperTransformer(true))
+        .input(OutputType.MULTIPLE_CLASSES, InputType.JAVA_CODE, "remap")
+        .register();
 
     // Test sandbox security (e.g. not allowing dangerous calls)
     test("Sandbox security")

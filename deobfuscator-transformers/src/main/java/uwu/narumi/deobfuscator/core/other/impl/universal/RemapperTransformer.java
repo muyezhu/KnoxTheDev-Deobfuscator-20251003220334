@@ -52,6 +52,8 @@ public class RemapperTransformer extends Transformer {
     AtomicInteger methodCounter = new AtomicInteger(0);
     AtomicInteger fieldCounter = new AtomicInteger(0);
 
+    boolean disablePackageRenaming = context().getOptions().disablePackageRenaming();
+
     // Provide consistency across all runs
     List<ClassWrapper> sortedClasses = scopedClasses().stream()
         .sorted(Comparator.comparing(ClassWrapper::name))
@@ -60,7 +62,11 @@ public class RemapperTransformer extends Transformer {
     sortedClasses.forEach(classWrapper -> {
       // Class
       if (this.classPredicate.test(classWrapper.name()) && !remapper.classMappings.containsKey(classWrapper.name())) {
-        remapper.classMappings.put(classWrapper.name(), "class_" + classCounter.getAndIncrement());
+        String newClassName = "class_" + classCounter.getAndIncrement();
+        if (disablePackageRenaming) {
+          newClassName = keepOriginalPackage(classWrapper.name(), newClassName);
+        }
+        remapper.classMappings.put(classWrapper.name(), newClassName);
       }
 
       InheritanceVertex vertex = inheritanceGraph.getVertex(classWrapper.name());
@@ -128,6 +134,14 @@ public class RemapperTransformer extends Transformer {
 
       markChange();
     });
+  }
+
+  private static String keepOriginalPackage(String originalName, String newSimpleName) {
+    int lastSlash = originalName.lastIndexOf('/');
+    if (lastSlash == -1) {
+      return newSimpleName;
+    }
+    return originalName.substring(0, lastSlash + 1) + newSimpleName;
   }
 
   private void saveMappings(NamesRemapper remapper) throws IOException {

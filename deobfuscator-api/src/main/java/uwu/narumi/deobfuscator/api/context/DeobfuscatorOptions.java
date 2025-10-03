@@ -36,7 +36,8 @@ public record DeobfuscatorOptions(
     boolean printStacktraces,
     boolean continueOnError,
     boolean verifyBytecode,
-    boolean skipFiles
+    boolean skipFiles,
+    boolean disablePackageRenaming
 ) {
   public static DeobfuscatorOptions.Builder builder() {
     return new DeobfuscatorOptions.Builder();
@@ -76,6 +77,7 @@ public record DeobfuscatorOptions(
     private boolean continueOnError = false;
     private boolean verifyBytecode = false;
     private boolean skipFiles = false;
+    private boolean disablePackageRenaming = false;
 
     private Builder() {
     }
@@ -256,6 +258,15 @@ public record DeobfuscatorOptions(
     }
 
     /**
+     * Keeps classes in their original packages when remapping names.
+     */
+    @Contract(" -> this")
+    public DeobfuscatorOptions.Builder disablePackageRenaming() {
+      this.disablePackageRenaming = true;
+      return this;
+    }
+
+    /**
      * Build immutable {@link DeobfuscatorOptions} with options verification
      */
     public DeobfuscatorOptions build() {
@@ -286,7 +297,8 @@ public record DeobfuscatorOptions(
           printStacktraces,
           continueOnError,
           verifyBytecode,
-          skipFiles
+          skipFiles,
+          disablePackageRenaming
       );
     }
   }
